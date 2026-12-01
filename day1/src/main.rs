@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
 fn main() {
-    let lines = aoc::Input::from_args().lines();
     let mut counts: HashMap<isize, isize> = HashMap::new();
 
-    lines
+    aoc::Input::from_args()
+        .lines()
         .iter()
         .map(|s| s.parse().expect("got unparsable integer"))
         .for_each(|id| {
@@ -16,8 +16,6 @@ fn main() {
     let total: isize = counts.iter().take(3).map(|e| e.0).product();
     println!("part1: {}", total);
 
-    let mut counts = counts.iter().collect::<Vec<_>>();
-    counts.sort_by_key(|e| e.1);
-    let total: isize = counts.iter().take(3).map(|e| e.0).product();
+    let total: isize = counts.iter().rev().take(3).map(|e| e.0).product();
     println!("part2: {}", total);
 }
