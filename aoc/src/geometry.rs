@@ -46,15 +46,9 @@ impl<T: Scalar> Line2D<T> {
         let d4 = (other.1.x - other.0.x) * (self.1.y - other.0.y)
             - (other.1.y - other.0.y) * (self.1.x - other.0.x);
 
-        if ((d1 > T::zero() && d2 < T::zero()) || (d1 < T::zero() && d2 > T::zero()))
-            && ((d3 > T::zero() && d4 < T::zero()) || (d3 < T::zero() && d4 > T::zero()))
-        {
-            return true;
-        }
-
         // this algorithm checks only the general case (described in geeks for geeks)
-
-        false
+        ((d1 > T::zero() && d2 < T::zero()) || (d1 < T::zero() && d2 > T::zero()))
+            && ((d3 > T::zero() && d4 < T::zero()) || (d3 < T::zero() && d4 > T::zero()))
     }
 
     /// casts a ray from `p` to the right. would the ray intersect the line?
