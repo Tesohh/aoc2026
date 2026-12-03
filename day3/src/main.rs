@@ -58,7 +58,33 @@ fn part1(grid: &Grid<bool>) -> usize {
 }
 
 fn part2(grid: &Grid<bool>) -> usize {
-    0
+    let mut squares = 0;
+
+    for row in 0..grid.height() {
+        for col in 0..grid.width() {
+            let cell = grid.at(Vec2u { x: col, y: row });
+
+            if !cell {
+                continue;
+            }
+
+            for row_tr in (row)..grid.height() {
+                for col_tr in (col + 1)..grid.width() {
+                    if check_square(
+                        grid,
+                        Vec2u { x: col, y: row },
+                        Vec2u {
+                            x: col_tr,
+                            y: row_tr,
+                        },
+                    ) {
+                        squares += 1;
+                    }
+                }
+            }
+        }
+    }
+    squares
 }
 
 fn parse(input: &aoc::Input) -> aoc::Grid<bool> {
