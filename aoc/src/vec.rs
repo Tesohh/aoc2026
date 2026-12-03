@@ -71,6 +71,14 @@ impl<T: Scalar> Vec2<T> {
         let side2 = (self.y - rhs.y) * (self.y - rhs.y);
         side1 + side2
     }
+
+    pub fn with_x(&self, x: T) -> Self {
+        Self { x, y: self.y }
+    }
+
+    pub fn with_y(&self, y: T) -> Self {
+        Self { x: self.x, y }
+    }
 }
 
 impl<T: Scalar> From<(T, T)> for Vec2<T> {
