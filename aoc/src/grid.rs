@@ -87,7 +87,7 @@ impl<T: Clone> GridExt<T> for Vec<Vec<T>> {
     }
 
     fn safe_col(&self, x: usize) -> Option<Vec<&T>> {
-        if self.width() < x {
+        if self.width() <= x {
             None
         } else {
             Some(
