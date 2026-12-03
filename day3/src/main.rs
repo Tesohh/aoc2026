@@ -1,25 +1,25 @@
 use aoc::{Grid, GridExt, Vec2u};
 
 // TODO: generalize to take tl and tr, and get a vector distance
-fn check_square(grid: &Grid<bool>, tl: Vec2u, tr_x: usize) -> bool {
-    let cell_tr = grid.safe_at(Vec2u { x: tr_x, y: tl.y });
+fn check_square(grid: &Grid<bool>, tl: Vec2u, tr: Vec2u) -> bool {
+    let cell_tr = grid.safe_at(Vec2u { x: tr.x, y: tl.y });
     if cell_tr != Some(&true) {
         return false;
     }
 
     // found top right corner, measure distance
-    let distance = tr_x - tl.x;
+    let distance = tr.x - tl.x;
 
     // check other corners
     let dirs = vec![
         Vec2u {
             // bottom right
-            x: tr_x,
+            x: tr.x,
             y: tl.y + distance,
         },
         Vec2u {
             // bottom left
-            x: tr_x - distance,
+            x: tr.x - distance,
             y: tl.y + distance,
         },
     ];
@@ -46,7 +46,7 @@ fn part1(grid: &Grid<bool>) -> usize {
             }
 
             for col_tr in (col + 1)..grid.width() {
-                if check_square(grid, Vec2u { x: col, y: row }, col_tr) {
+                if check_square(grid, Vec2u { x: col, y: row }, Vec2u { x: col_tr, y: row }) {
                     squares += 1;
                 }
             }
