@@ -55,13 +55,8 @@ impl<T: Scalar> Line2D<T> {
     pub fn intersected_by_ray(&self, p: &Vec2<T>) -> bool {
         if self.0.y == self.1.y {
             // horizontal line. avoid divide by 0
-            // return p.y == self.0.y;
             return false;
         }
-
-        //     if (y0 > p.y) == (y1 > p.y) {
-        //         return false;
-        //     }
 
         let sects_y = (p.y < self.0.y) != (p.y < self.1.y);
         let sects_x =

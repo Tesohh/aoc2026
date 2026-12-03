@@ -52,8 +52,6 @@ impl<T: Clone> GridExt<T> for Vec<Vec<T>> {
             return false;
         };
 
-        // if self.height() == 0 || self.height() == 0 {}
-
         let x_out = x > self.width() - 1;
         let y_out = y > self.height() - 1;
 
