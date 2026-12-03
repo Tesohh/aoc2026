@@ -2,8 +2,8 @@ use aoc::{Grid, GridExt, Vec2i, Vec2u};
 
 fn check_square(grid: &Grid<bool>, tl: Vec2u, tr: Vec2u) -> bool {
     let distance: Vec2i = (tr - tl).try_into().unwrap();
-    let tr: Vec2i = tr.try_into().unwrap();
 
+    let tr: Vec2i = tr.try_into().unwrap();
     let br = tr + Vec2i::new(-distance.y, distance.x); // rotates tl->tr by 90 deg 
     let bl = br - distance;
 
@@ -15,42 +15,30 @@ fn check_square(grid: &Grid<bool>, tl: Vec2u, tr: Vec2u) -> bool {
 fn part1(grid: &Grid<bool>) -> usize {
     let mut squares = 0;
 
-    for row in 0..grid.height() {
-        for col in 0..grid.width() {
-            let tl = Vec2u::new(col, row);
-            if !grid.at(tl) {
-                continue;
-            }
-
-            for col_tr in (col + 1)..grid.width() {
-                if check_square(grid, tl, Vec2u::new(col_tr, row)) {
-                    squares += 1;
-                }
+    for tl in grid.coords().filter(|&tl| *grid.at(tl)) {
+        for col_tr in (tl.x + 1)..grid.width() {
+            if check_square(grid, tl, Vec2u::new(col_tr, tl.y)) {
+                squares += 1;
             }
         }
     }
+
     squares
 }
 
 fn part2(grid: &Grid<bool>) -> usize {
     let mut squares = 0;
 
-    for row in 0..grid.height() {
-        for col in 0..grid.width() {
-            let tl = Vec2u::new(col, row);
-            if !grid.at(tl) {
-                continue;
-            }
-
-            for row_tr in row..grid.height() {
-                for col_tr in (col + 1)..grid.width() {
-                    if check_square(grid, tl, Vec2u::new(col_tr, row_tr)) {
-                        squares += 1;
-                    }
+    for tl in grid.coords().filter(|&tl| *grid.at(tl)) {
+        for row_tr in tl.y..grid.height() {
+            for col_tr in (tl.x + 1)..grid.width() {
+                if check_square(grid, tl, Vec2u::new(col_tr, row_tr)) {
+                    squares += 1;
                 }
             }
         }
     }
+
     squares
 }
 
