@@ -32,6 +32,8 @@ pub trait GridExt<T: Clone> {
         self.safe_col(x).unwrap()
     }
 
+    fn coords(&self) -> impl Iterator<Item = Vec2u>;
+
     // creates a second grid where every element v_{xy} becomes v_{yx}
     fn transpose(&self) -> Grid<T>;
 }
@@ -96,6 +98,10 @@ impl<T: Clone> GridExt<T> for Vec<Vec<T>> {
                     .collect(),
             )
         }
+    }
+
+    fn coords(&self) -> impl Iterator<Item = Vec2u> {
+        (0..self.height()).flat_map(|y| (0..self.width()).map(move |x| Vec2u::new(x, y)))
     }
 
     fn transpose(&self) -> Grid<T> {
