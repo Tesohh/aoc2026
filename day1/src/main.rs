@@ -5,7 +5,6 @@ fn main() {
 
     aoc::Input::from_args()
         .lines()
-        .iter()
         .map(|s| s.parse().expect("got unparsable integer"))
         .for_each(|id| {
             counts.entry(id).and_modify(|e| *e += 1).or_insert(0);

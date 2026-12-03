@@ -1,4 +1,4 @@
-use std::{env, fs};
+use std::{env, fs, path::Path};
 
 use crate::grid::Grid;
 
@@ -8,15 +8,17 @@ pub struct Input {
 }
 
 impl Input {
-    pub fn from_path(path: String) -> Self {
+    pub fn from_path(path: impl AsRef<Path>) -> Self {
         let mut file = fs::read_to_string(path).unwrap();
         file.pop();
         Input { file }
     }
 
     pub fn from_args() -> Self {
-        let path = env::args().nth(1).unwrap();
-        Self::from_path(path)
+        let path = env::args()
+            .nth(1)
+            .expect("provide a file name in the first argument");
+        Self::from_path(&path)
     }
 
     pub fn from_string(s: &str) -> Self {
@@ -25,21 +27,18 @@ impl Input {
         }
     }
 
-    pub fn parts(&self, sep: &str) -> Vec<Self> {
-        self.file
-            .split(sep)
-            .map(|f| Input {
-                file: f.to_string(),
-            })
-            .collect()
+    pub fn parts(&self, sep: &str) -> impl Iterator<Item = Input> {
+        self.file.split(sep).map(|f| Input {
+            file: f.to_string(),
+        })
     }
 
-    pub fn lines(&self) -> Vec<String> {
-        self.file.split("\n").map(str::to_string).collect()
+    pub fn lines(&self) -> impl Iterator<Item = String> {
+        self.file.lines().map(str::to_string)
     }
 
-    pub fn splits(&self, sep: &str) -> Vec<String> {
-        self.file.split(sep).map(str::to_string).collect()
+    pub fn splits(&self, sep: &str) -> impl Iterator<Item = String> {
+        self.file.split(sep).map(str::to_string)
     }
 
     pub fn raw(self) -> String {
@@ -47,12 +46,12 @@ impl Input {
     }
 
     pub fn char_grid(&self) -> Grid<char> {
-        self.lines()
-            .into_iter()
-            .map(|s| s.chars().collect())
-            .collect()
+        self.lines().map(|s| s.chars().collect()).collect()
     }
 
+    /// '.' => -1
+    /// digits => i64
+    /// otherwise => 0
     pub fn i64_grid(&self) -> Grid<i64> {
         self.char_grid()
             .into_iter()
