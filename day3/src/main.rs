@@ -1,32 +1,34 @@
-use aoc::{Grid, GridExt, Vec2u};
+use aoc::{Grid, GridExt, Vec2i, Vec2u};
 
-// TODO: generalize to take tl and tr, and get a vector distance
 fn check_square(grid: &Grid<bool>, tl: Vec2u, tr: Vec2u) -> bool {
-    let cell_tr = grid.safe_at(Vec2u { x: tr.x, y: tl.y });
+    let cell_tr = grid.safe_at(tr);
     if cell_tr != Some(&true) {
         return false;
     }
 
     // found top right corner, measure distance
-    let distance = tr.x - tl.x;
+    let distance = tr - tl;
+
+    let br = Vec2i {
+        x: tr.x as isize,
+        y: tr.y as isize,
+    } + Vec2i {
+        x: -(distance.y as isize),
+        y: (distance.x as isize),
+    };
+
+    let bl = br
+        + Vec2i {
+            x: -(distance.x as isize),
+            y: -(distance.y as isize),
+        };
 
     // check other corners
-    let dirs = vec![
-        Vec2u {
-            // bottom right
-            x: tr.x,
-            y: tl.y + distance,
-        },
-        Vec2u {
-            // bottom left
-            x: tr.x - distance,
-            y: tl.y + distance,
-        },
-    ];
+    let dirs = vec![br, bl];
 
     for dir in dirs {
-        let cell_br = grid.safe_at(dir);
-        if cell_br != Some(&true) {
+        let cell = grid.safe_at(dir);
+        if cell != Some(&true) {
             return false;
         }
     }
@@ -99,5 +101,17 @@ mod tests {
             ".....\n.....\n.##..\n.##..\n.....",
         ));
         assert_eq!(part1(&grid), 1);
+    }
+
+    #[test]
+    fn test_skewed_squares() {
+        let grid = parse(&aoc::Input::from_string(
+            ".#...\n....#\n.....\n#....\n...#.",
+        ));
+        assert!(check_square(
+            &grid,
+            Vec2u { x: 1, y: 0 },
+            Vec2u { x: 4, y: 1 }
+        ));
     }
 }
