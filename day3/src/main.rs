@@ -4,8 +4,8 @@ fn check_square(grid: &Grid<bool>, tl: Vec2u, tr: Vec2u) -> bool {
     let distance: Vec2i = (tr - tl).try_into().unwrap();
     let tr: Vec2i = tr.try_into().unwrap();
 
-    let br = tr + Vec2i::new(-distance.y, distance.x);
-    let bl = br + Vec2i::new(-distance.x, -distance.y);
+    let br = tr + Vec2i::new(-distance.y, distance.x); // rotates tl->tr by 90 deg 
+    let bl = br - distance;
 
     [tr, bl, br]
         .iter()
@@ -17,14 +17,13 @@ fn part1(grid: &Grid<bool>) -> usize {
 
     for row in 0..grid.height() {
         for col in 0..grid.width() {
-            let cell = grid.at(Vec2u { x: col, y: row });
-
-            if !cell {
+            let tl = Vec2u::new(col, row);
+            if !grid.at(tl) {
                 continue;
             }
 
             for col_tr in (col + 1)..grid.width() {
-                if check_square(grid, Vec2u { x: col, y: row }, Vec2u { x: col_tr, y: row }) {
+                if check_square(grid, tl, Vec2u::new(col_tr, row)) {
                     squares += 1;
                 }
             }
@@ -38,22 +37,14 @@ fn part2(grid: &Grid<bool>) -> usize {
 
     for row in 0..grid.height() {
         for col in 0..grid.width() {
-            let cell = grid.at(Vec2u { x: col, y: row });
-
-            if !cell {
+            let tl = Vec2u::new(col, row);
+            if !grid.at(tl) {
                 continue;
             }
 
-            for row_tr in (row)..grid.height() {
+            for row_tr in row..grid.height() {
                 for col_tr in (col + 1)..grid.width() {
-                    if check_square(
-                        grid,
-                        Vec2u { x: col, y: row },
-                        Vec2u {
-                            x: col_tr,
-                            y: row_tr,
-                        },
-                    ) {
+                    if check_square(grid, tl, Vec2u::new(col_tr, row_tr)) {
                         squares += 1;
                     }
                 }
@@ -63,11 +54,11 @@ fn part2(grid: &Grid<bool>) -> usize {
     squares
 }
 
-fn parse(input: &aoc::Input) -> aoc::Grid<bool> {
+fn parse(input: &aoc::Input) -> Grid<bool> {
     input
         .char_grid()
         .iter()
-        .map(|row| row.iter().map(|cell| *cell == '#').collect())
+        .map(|row| row.iter().map(|&cell| cell == '#').collect())
         .collect()
 }
 
@@ -98,11 +89,6 @@ mod tests {
             ".....\n.....\n.##..\n.##..\n.....",
         ));
         assert_eq!(part1(&grid), 1);
-
-        let grid = parse(&aoc::Input::from_string(
-            ".....\n.....\n.##..\n.##..\n.....",
-        ));
-        assert_eq!(part1(&grid), 1);
     }
 
     #[test]
@@ -110,10 +96,6 @@ mod tests {
         let grid = parse(&aoc::Input::from_string(
             ".#...\n....#\n.....\n#....\n...#.",
         ));
-        assert!(check_square(
-            &grid,
-            Vec2u { x: 1, y: 0 },
-            Vec2u { x: 4, y: 1 }
-        ));
+        assert!(check_square(&grid, Vec2u::new(1, 0), Vec2u::new(4, 1)));
     }
 }
