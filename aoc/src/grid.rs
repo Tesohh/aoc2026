@@ -40,7 +40,7 @@ pub trait GridExt<T: Clone> {
 
 impl<T: Clone> GridExt<T> for Vec<Vec<T>> {
     fn width(&self) -> usize {
-        self[0].len()
+        self.first().map_or(0, Vec::len)
     }
 
     fn height(&self) -> usize {
@@ -49,11 +49,11 @@ impl<T: Clone> GridExt<T> for Vec<Vec<T>> {
 
     fn is_out(&self, point: impl TryInto<Vec2u>) -> bool {
         let Ok(Vec2 { x, y }) = point.try_into() else {
-            return false;
+            return true;
         };
 
-        let x_out = x > self.width() - 1;
-        let y_out = y > self.height() - 1;
+        let x_out = x >= self.width();
+        let y_out = y >= self.height();
 
         x_out || y_out
     }

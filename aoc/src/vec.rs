@@ -27,11 +27,11 @@ impl Vec2<isize> {
 }
 
 impl TryInto<Vec2u> for Vec2i {
-    type Error = ();
+    type Error = Vec2i;
 
     fn try_into(self) -> Result<Vec2u, Self::Error> {
         if self.x < 0 || self.y < 0 {
-            Err(())
+            Err(self)
         } else {
             Ok(Vec2u::new(self.x as usize, self.y as usize))
         }
@@ -45,11 +45,11 @@ impl<T: Scalar> Debug for Vec2<T> {
 }
 
 impl TryInto<Vec2i> for Vec2u {
-    type Error = ();
+    type Error = Vec2u;
 
     fn try_into(self) -> Result<Vec2i, Self::Error> {
         if self.x > isize::MAX as usize || self.y > isize::MAX as usize {
-            Err(())
+            Err(self)
         } else {
             Ok(Vec2i::new(self.x as isize, self.y as isize))
         }
