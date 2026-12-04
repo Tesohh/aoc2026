@@ -2,8 +2,16 @@ use std::collections::HashSet;
 
 use itertools::Itertools;
 
+/// Divides the barcode into chunks of size `n`
+/// and returns a vector of sets,
+/// containing the characters ("choices") found at each "slot".
+///
+/// For each slot (set):
+/// - `slot.len() == 0` -> slot **free**, you can pick any char
+/// - `slot.len() == 1` -> slot **must** be that one char
+/// - `slot.len() >  1` -> slot **conflict**, can't make a program of size `n`
 fn build_choices(barcode: &str, n: usize) -> Vec<HashSet<char>> {
-    let mut choices: Vec<HashSet<char>> = vec![HashSet::new(); n];
+    let mut choices = vec![HashSet::new(); n];
 
     for chunk in &barcode.chars().chunks(n) {
         for (i, c) in chunk.enumerate().filter(|&(_, c)| c != '?') {
@@ -14,15 +22,16 @@ fn build_choices(barcode: &str, n: usize) -> Vec<HashSet<char>> {
     choices
 }
 
+/// Tries building choices for all possible program sizes,
+/// until one is found with no conflicts,
+/// and returns its size
+///
+/// If none is found, returns `barcode.len()`,
+/// as the only solution is the barcode itself.
 fn best(barcode: &str) -> usize {
-    for n in 1..barcode.len() {
-        let choices = build_choices(barcode, n);
-        if choices.iter().all(|c| c.len() <= 1) {
-            return n;
-        }
-    }
-
-    barcode.len()
+    (1..barcode.len())
+        .find(|&n| build_choices(barcode, n).iter().all(|c| c.len() <= 1)) // check no conflicts
+        .unwrap_or(barcode.len())
 }
 
 fn part1(input: &aoc::Input) -> usize {
