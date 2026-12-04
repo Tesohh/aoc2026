@@ -49,6 +49,23 @@ impl Vec2<isize> {
     pub const RIGHT: Vec2<isize> = Vec2 { x: 1, y: 0 };
 
     pub const DIRECTIONS: [Vec2<isize>; 4] = [Vec2::UP, Vec2::DOWN, Vec2::LEFT, Vec2::RIGHT];
+    pub const DIAGONALS: [Vec2<isize>; 4] = [
+        Vec2i { x: -1, y: -1 },
+        Vec2i { x: 1, y: -1 },
+        Vec2i { x: -1, y: 1 },
+        Vec2i { x: 1, y: 1 },
+    ];
+
+    pub fn neighbors4(self) -> impl Iterator<Item = Vec2<isize>> {
+        Self::DIRECTIONS.into_iter().map(move |d| self + d)
+    }
+
+    pub fn neighbors8(self) -> impl Iterator<Item = Vec2<isize>> {
+        Self::DIRECTIONS
+            .into_iter()
+            .chain(Self::DIAGONALS)
+            .map(move |d| self + d)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
