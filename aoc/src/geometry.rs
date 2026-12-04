@@ -21,9 +21,7 @@ impl<T: Scalar> Line2D<T> {
     /// if you need the length not squared, either sqrt it yourself
     /// or use the `length` method on `Line2D<T: Number + Float>`
     pub fn squared_length(&self) -> T {
-        let side1 = (self.0.x - self.1.x) * (self.0.x - self.1.x);
-        let side2 = (self.0.y - self.1.y) * (self.0.y - self.1.y);
-        side1 + side2
+        self.0.squared_distance(self.1)
     }
 
     pub fn includes_point(&self, p: Vec2<T>) -> bool {
