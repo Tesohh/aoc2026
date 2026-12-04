@@ -4,7 +4,7 @@ use std::{
     ops::{Add, Div, Mul, Neg, Sub},
 };
 
-use crate::Scalar;
+use crate::{Scalar, VecConvertError};
 
 #[derive(Hash, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Vec3<T: Scalar> {
@@ -21,36 +21,34 @@ impl Vec3<isize> {
     // TODO: add direction units here
 }
 
-impl TryInto<Vec3u> for Vec3i {
-    type Error = ();
-
-    fn try_into(self) -> Result<Vec3u, Self::Error> {
-        if self.x < 0 || self.y < 0 || self.z < 0 {
-            Err(())
+impl TryFrom<Vec3i> for Vec3u {
+    type Error = VecConvertError;
+    fn try_from(value: Vec3i) -> Result<Self, Self::Error> {
+        if value.x < 0 || value.y < 0 || value.z < 0 {
+            Err(VecConvertError::Negative)
         } else {
             Ok(Vec3u::new(
-                self.x as usize,
-                self.y as usize,
-                self.z as usize,
+                value.x as usize,
+                value.y as usize,
+                value.z as usize,
             ))
         }
     }
 }
 
-impl TryInto<Vec3i> for Vec3u {
-    type Error = ();
-
-    fn try_into(self) -> Result<Vec3i, Self::Error> {
-        if self.x > isize::MAX as usize
-            || self.y > isize::MAX as usize
-            || self.z > isize::MAX as usize
+impl TryFrom<Vec3u> for Vec3i {
+    type Error = VecConvertError;
+    fn try_from(value: Vec3u) -> Result<Self, Self::Error> {
+        if value.x > isize::MAX as usize
+            || value.y > isize::MAX as usize
+            || value.z > isize::MAX as usize
         {
-            Err(())
+            Err(VecConvertError::TooLarge)
         } else {
             Ok(Vec3i::new(
-                self.x as isize,
-                self.y as isize,
-                self.z as isize,
+                value.x as isize,
+                value.y as isize,
+                value.z as isize,
             ))
         }
     }

@@ -26,14 +26,32 @@ impl Vec2<isize> {
     pub const DIRECTIONS: [Vec2<isize>; 4] = [Vec2::UP, Vec2::DOWN, Vec2::LEFT, Vec2::RIGHT];
 }
 
-impl TryInto<Vec2u> for Vec2i {
-    type Error = Vec2i;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum VecConvertError {
+    #[error("negative coordinate")]
+    Negative,
+    #[error("coordinate larger than isize::MAX")]
+    TooLarge,
+}
 
-    fn try_into(self) -> Result<Vec2u, Self::Error> {
-        if self.x < 0 || self.y < 0 {
-            Err(self)
+impl TryFrom<Vec2i> for Vec2u {
+    type Error = VecConvertError;
+    fn try_from(value: Vec2i) -> Result<Self, Self::Error> {
+        if value.x < 0 || value.y < 0 {
+            Err(VecConvertError::Negative)
         } else {
-            Ok(Vec2u::new(self.x as usize, self.y as usize))
+            Ok(Vec2u::new(value.x as usize, value.y as usize))
+        }
+    }
+}
+
+impl TryFrom<Vec2u> for Vec2i {
+    type Error = VecConvertError;
+    fn try_from(value: Vec2u) -> Result<Self, Self::Error> {
+        if value.x > isize::MAX as usize || value.y > isize::MAX as usize {
+            Err(VecConvertError::TooLarge)
+        } else {
+            Ok(Vec2i::new(value.x as isize, value.y as isize))
         }
     }
 }
@@ -41,18 +59,6 @@ impl TryInto<Vec2u> for Vec2i {
 impl<T: Scalar> Debug for Vec2<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Vec2{{{}, {}}}", self.x, self.y)
-    }
-}
-
-impl TryInto<Vec2i> for Vec2u {
-    type Error = Vec2u;
-
-    fn try_into(self) -> Result<Vec2i, Self::Error> {
-        if self.x > isize::MAX as usize || self.y > isize::MAX as usize {
-            Err(self)
-        } else {
-            Ok(Vec2i::new(self.x as isize, self.y as isize))
-        }
     }
 }
 
