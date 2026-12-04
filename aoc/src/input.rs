@@ -9,9 +9,9 @@ pub struct Input {
 
 impl Input {
     pub fn from_path(path: impl AsRef<Path>) -> Self {
-        let mut file = fs::read_to_string(path).unwrap();
-        file.pop();
-        Input { file }
+        Input {
+            file: fs::read_to_string(path).unwrap().trim_end().to_string(),
+        }
     }
 
     pub fn from_args() -> Self {
