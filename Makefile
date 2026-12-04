@@ -7,19 +7,22 @@ run-release:
 
 new:
 	cargo new day$(DAY) --bin --vcs none
-	@echo "aoc.workspace = true" >> day$(DAY)/Cargo.toml
-	@echo "owo-colors.workspace = true" >> day$(DAY)/Cargo.toml
-	@echo "itertools.workspace = true" >> day$(DAY)/Cargo.toml
-
-	@echo "\n[dev-dependencies]\ndivan.workspace = true" >> day$(DAY)/Cargo.toml 
-
-	@echo "\n[[bench]]\nname = \"benchmark\"\nharness = false" >> day$(DAY)/Cargo.toml 
+	@printf '%s\n' \
+		'aoc.workspace = true' \
+		'owo-colors.workspace = true' \
+		'itertools.workspace = true' \
+		'' \
+		'[dev-dependencies]' \
+		'divan.workspace = true' \
+		'' \
+		'[[bench]]' \
+		'name = "benchmark"' \
+		'harness = false' >> day$(DAY)/Cargo.toml
 
 	@mkdir day$(DAY)/.inputs
 
 	@mkdir day$(DAY)/benches
-	@touch day$(DAY)/benches/benchmark.rs
-	@echo "fn main() {\n\tdivan::main();\n}" >> day$(DAY)/benches/benchmark.rs
+	@printf 'fn main() {\n\tdivan::main();\n}\n' > day$(DAY)/benches/benchmark.rs
 
 test:
 	cargo test --bin day$(DAY)
