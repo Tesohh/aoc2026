@@ -2,20 +2,6 @@ use std::collections::HashSet;
 
 use itertools::Itertools;
 
-fn check(barcode: &str, program: &str) -> bool {
-    let mut i = 0;
-    for c in barcode.chars() {
-        if c != '?' && c != program.chars().nth(i).unwrap() {
-            return false;
-        }
-
-        i += 1;
-        i %= program.len();
-    }
-
-    true
-}
-
 fn build_choices(barcode: &str, n: usize) -> Vec<HashSet<char>> {
     let mut choices: Vec<HashSet<char>> = vec![HashSet::new(); n];
 
@@ -28,16 +14,11 @@ fn build_choices(barcode: &str, n: usize) -> Vec<HashSet<char>> {
     choices
 }
 
-/// returns None if no valid program is possible, Some(program) if possible
-fn try_make_valid(barcode: &str, n: usize) -> Option<String> {
-    let choices = build_choices(barcode, n);
-    None
-}
-
 fn best(barcode: &str) -> usize {
-    for n in 0..barcode.len() {
-        if let Some(program) = try_make_valid(barcode, n) {
-            return program.len();
+    for n in 1..barcode.len() {
+        let choices = build_choices(barcode, n);
+        if choices.iter().all(|c| c.len() <= 1) {
+            return n;
         }
     }
 
@@ -48,36 +29,19 @@ fn part1(input: &aoc::Input) -> usize {
     input.lines().map(|line| best(&line)).sum()
 }
 
+fn part2(input: &aoc::Input) -> usize {
+    best(&input.lines().join(""))
+}
+
 fn main() {
     let input = aoc::Input::from_args();
     println!("part1: {}", part1(&input));
+    println!("part2: {}", part2(&input));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_check_short() {
-        let barcode = "??bg?v??";
-        let program = "bvbg";
-        assert!(check(barcode, program));
-
-        let barcode = "??bg?v??";
-        let program = "rvbg";
-        assert!(check(barcode, program));
-    }
-
-    #[test]
-    fn test_check_full() {
-        let barcode = "??bg?v??";
-        let program = "bvbgbvbg";
-        assert!(check(barcode, program));
-
-        let barcode = "??bg?v??";
-        let program = "rrbgrvrr";
-        assert!(check(barcode, program));
-    }
 
     #[test]
     fn test_samples_part1_each() {
@@ -102,5 +66,42 @@ mod tests {
     fn test_samples_part1_total() {
         let input = aoc::Input::from_string("rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???");
         assert_eq!(part1(&input), 16);
+    }
+
+    fn set(chars: &str) -> HashSet<char> {
+        chars.chars().collect()
+    }
+
+    #[test]
+    fn test_build_choices() {
+        assert_eq!(
+            build_choices("rgbrgbrgbr", 3),
+            vec![set("r"), set("g"), set("b")]
+        );
+
+        assert_eq!(
+            build_choices("rgbrgbrgyr", 3),
+            vec![set("r"), set("g"), set("by")]
+        );
+
+        assert_eq!(build_choices("roygbv", 1), vec![set("roygbv")]);
+        assert_eq!(build_choices("roygbv", 2), vec![set("ryb"), set("ogv")]);
+        assert_eq!(
+            build_choices("roygbv", 3),
+            vec![set("rg"), set("ob"), set("yv")]
+        );
+
+        assert_eq!(build_choices("r?ygb?", 1), vec![set("rygb")]);
+
+        assert_eq!(build_choices("??bg?v??", 1), vec![set("bgv")]);
+        assert_eq!(build_choices("??bg?v??", 2), vec![set("b"), set("gv")]);
+        assert_eq!(
+            build_choices("??bg?v??", 3),
+            vec![set("g"), set(""), set("bv")]
+        );
+        assert_eq!(
+            build_choices("??bg?v??", 4),
+            vec![set(""), set("v"), set("b"), set("g")]
+        );
     }
 }
