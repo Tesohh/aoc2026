@@ -1,13 +1,10 @@
 mod button;
 mod parse;
-mod tests;
-mod tree;
 
 use std::iter::repeat_n;
 
 use button::Button;
 use itertools::Itertools;
-use tree::Buttons;
 
 fn run_program(program: &[Button]) -> usize {
     program.iter().fold(0, |acc, b| b.exec(acc))
@@ -23,30 +20,20 @@ fn part1(buttons: &[Button]) -> usize {
 }
 
 fn part2(buttons: &[Button]) -> usize {
-    let mut cache: [Option<Buttons>; 10000] = [const { None }; 10000];
+    let mut cache: [bool; 10000] = [false; 10000];
+    let mut order_stack = vec![0];
 
-    let first = Buttons::new(0, buttons);
-    let mut orders: Vec<usize> = first.unique_values().collect();
-    cache[0] = Some(first);
-
-    while !orders.is_empty() {
-        let mut new_orders = vec![];
-        for order in &orders {
-            if cache[*order].is_none() {
-                let buttons = Buttons::new(*order, buttons);
-                new_orders.extend(buttons.unique_values());
-                cache[*order] = Some(buttons);
+    while let Some(order) = order_stack.pop() {
+        for button in buttons {
+            let result = button.exec(order);
+            if result <= 9999 && !cache[result] {
+                cache[result] = true;
+                order_stack.push(result);
             }
         }
-        orders = new_orders;
     }
 
-    cache
-        .iter()
-        .enumerate()
-        .filter(|(_, b)| b.is_some())
-        .map(|(i, _)| i)
-        .sum()
+    (0..=9999).filter(|&i| cache[i]).sum()
 }
 
 fn main() {
@@ -55,4 +42,25 @@ fn main() {
 
     println!("part1: {}", part1(&buttons));
     println!("part2: {}", part2(&buttons));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Button;
+
+    fn program(s: &str) -> Vec<Button> {
+        s.split(" ").filter_map(|s| s.parse().ok()).collect()
+    }
+
+    #[test]
+    fn test_run() {
+        assert_eq!(run_program(&[]), 0);
+        assert_eq!(run_program(&program("[9] [oct] [bksp]")), 1);
+        assert_eq!(run_program(&program("[9] [/2] [/2]")), 2);
+        assert_eq!(run_program(&program("[9] [*9] [1->9]")), 89);
+        assert_eq!(run_program(&program("[9] [oct] [9]")), 119);
+        assert_eq!(run_program(&program("[9] [*9] [oct]")), 121);
+        assert_eq!(run_program(&program("[*7] [0->2] [*5]")), 10);
+    }
 }
