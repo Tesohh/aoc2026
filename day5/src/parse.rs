@@ -13,20 +13,20 @@ impl FromStr for Button {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "[bksp]" => Ok(Button::Bksp),
-            "[oct]" => Ok(Button::Oct),
-            s if s.len() == 3 => Ok(Button::Insert(digit(s, 1)?)),
-            s if s.len() == 4 => {
-                let op = s.as_bytes()[1] as char;
-                let n = digit(s, 2)?;
+        match s.trim_matches(['[', ']']) {
+            "bksp" => Ok(Button::Bksp),
+            "oct" => Ok(Button::Oct),
+            s if s.len() == 1 => Ok(Button::Insert(digit(s, 0)?)),
+            s if s.len() == 2 => {
+                let op = s.as_bytes()[0] as char;
+                let n = digit(s, 1)?;
                 match op {
                     '*' => Ok(Button::Mul(n)),
                     '/' => Ok(Button::Div(n)),
                     _ => Err(()),
                 }
             }
-            s if s.len() == 6 => Ok(Button::Replace(digit(s, 1)?, digit(s, 4)?)),
+            s if s.len() == 4 => Ok(Button::Replace(digit(s, 0)?, digit(s, 3)?)),
             _ => Err(()),
         }
     }
