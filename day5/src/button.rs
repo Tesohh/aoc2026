@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
     Insert(usize),
     Mul(usize),
@@ -24,19 +24,19 @@ impl Display for Button {
 }
 
 impl Button {
-    pub fn exec(&self, n: usize) -> usize {
+    pub fn exec(self, n: usize) -> usize {
         match self {
             Button::Insert(a) => n * 10 + a,
             Button::Mul(a) => n * a,
             Button::Div(a) => n / a,
-            Button::Replace(a, b) => replace_digits(n, *a, *b),
+            Button::Replace(a, b) => replace_digits(n, a, b),
             Button::Oct => to_octal(n),
             Button::Bksp => n / 10,
         }
     }
 }
 
-fn to_digits(mut n: usize, radix: usize) -> Vec<usize> {
+fn to_digits_rev(mut n: usize, radix: usize) -> Vec<usize> {
     if n == 0 {
         return vec![0];
     }
@@ -50,7 +50,7 @@ fn to_digits(mut n: usize, radix: usize) -> Vec<usize> {
 }
 
 fn replace_digits(n: usize, a: usize, b: usize) -> usize {
-    to_digits(n, 10)
+    to_digits_rev(n, 10)
         .iter()
         .rev()
         .map(|&digit| if digit == a { b } else { digit })
@@ -58,7 +58,7 @@ fn replace_digits(n: usize, a: usize, b: usize) -> usize {
 }
 
 fn to_octal(n: usize) -> usize {
-    to_digits(n, 8)
+    to_digits_rev(n, 8)
         .iter()
         .rev()
         .fold(0, |acc, digit| acc * 10 + digit)
