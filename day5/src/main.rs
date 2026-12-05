@@ -1,11 +1,13 @@
 mod button;
 mod parse;
 mod tests;
+mod tree;
 
 use std::iter::repeat_n;
 
 use button::Button;
 use itertools::{Itertools, chain};
+use tree::Buttons;
 
 fn run_program(program: &[Button]) -> usize {
     program.iter().fold(0, |acc, b| b.exec(acc))
@@ -23,6 +25,33 @@ fn part1(buttons: &[Button]) -> usize {
     .sum()
 }
 
+fn part2(buttons: &[Button]) -> usize {
+    let mut cache: [Option<Buttons>; 10000] = [const { None }; 10000];
+
+    let first = Buttons::new(0, buttons);
+    let mut orders: Vec<usize> = first.unique_values().collect();
+    cache[0] = Some(first);
+
+    while !orders.is_empty() {
+        let mut new_orders = vec![];
+        for order in &orders {
+            if cache[*order].is_none() {
+                let buttons = Buttons::new(*order, buttons);
+                new_orders.extend(buttons.unique_values());
+                cache[*order] = Some(buttons);
+            }
+        }
+        orders = new_orders;
+    }
+
+    cache
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.is_some())
+        .map(|(i, _)| i)
+        .sum()
+}
+
 fn main() {
     let input = aoc::Input::from_args();
     let buttons: Vec<Button> = input
@@ -31,4 +60,5 @@ fn main() {
         .collect();
 
     println!("part1: {}", part1(&buttons));
+    println!("part1: {}", part2(&buttons));
 }
