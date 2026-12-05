@@ -1,0 +1,46 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    Insert(usize),
+    Mul(usize),
+    Div(usize),
+    Replace(usize, usize),
+    Oct,
+    Bksp,
+}
+
+impl Button {
+    pub fn exec(&self, n: usize) -> usize {
+        match self {
+            Button::Insert(a) => n * 10 + a,
+            Button::Mul(a) => n * a,
+            Button::Div(a) => n / a,
+            Button::Replace(a, b) => replace_digits(n, *a, *b),
+            Button::Oct => to_octal(n),
+            Button::Bksp => n / 10,
+        }
+    }
+}
+
+fn to_digits(mut n: usize, radix: usize) -> Vec<usize> {
+    let mut digits = vec![];
+    while n > 0 {
+        digits.push(n.rem_euclid(radix));
+        n /= radix;
+    }
+    digits
+}
+
+fn replace_digits(n: usize, a: usize, b: usize) -> usize {
+    to_digits(n, 10)
+        .iter()
+        .rev()
+        .map(|&digit| if digit == a { b } else { digit })
+        .fold(0, |acc, digit| acc * 10 + digit)
+}
+
+fn to_octal(n: usize) -> usize {
+    to_digits(n, 8)
+        .iter()
+        .rev()
+        .fold(0, |acc, digit| acc * 10 + digit)
+}
