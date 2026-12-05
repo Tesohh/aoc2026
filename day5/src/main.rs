@@ -6,7 +6,7 @@ mod tree;
 use std::iter::repeat_n;
 
 use button::Button;
-use itertools::{Itertools, chain};
+use itertools::Itertools;
 use tree::Buttons;
 
 fn run_program(program: &[Button]) -> usize {
@@ -14,15 +14,12 @@ fn run_program(program: &[Button]) -> usize {
 }
 
 fn part1(buttons: &[Button]) -> usize {
-    // from itertools docs: If you are looking for permutations with replacements, use repeat_n(iter, k).multi_cartesian_product() instead.
-    chain!(
-        repeat_n(buttons.iter().copied(), 1).multi_cartesian_product(),
-        repeat_n(buttons.iter().copied(), 2).multi_cartesian_product(),
-        repeat_n(buttons.iter().copied(), 3).multi_cartesian_product()
-    )
-    .map(|p| run_program(&p))
-    .unique()
-    .sum()
+    // from itertools docs: permutations with replacements => repeat_n(iter, k).multi_cartesian_product()
+    (1..=3)
+        .flat_map(|n| repeat_n(buttons.iter().copied(), n).multi_cartesian_product())
+        .map(|p| run_program(&p))
+        .unique()
+        .sum()
 }
 
 fn part2(buttons: &[Button]) -> usize {
@@ -60,5 +57,5 @@ fn main() {
         .collect();
 
     println!("part1: {}", part1(&buttons));
-    println!("part1: {}", part2(&buttons));
+    println!("part2: {}", part2(&buttons));
 }
