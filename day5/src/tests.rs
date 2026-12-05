@@ -1,27 +1,18 @@
+use crate::Button;
+
 #[cfg(test)]
 use super::*;
+
+fn program(s: &str) -> Vec<Button> {
+    s.split(" ").filter_map(Button::parse).collect()
+}
 
 #[test]
 fn test_run() {
     assert_eq!(run_program(&[]), 0);
-    assert_eq!(
-        run_program(&[Button::Insert(9), Button::Oct, Button::Bksp]),
-        1
-    );
-    assert_eq!(
-        run_program(&[Button::Insert(9), Button::Div(2), Button::Div(2)]),
-        2
-    );
-    assert_eq!(
-        run_program(&[Button::Insert(9), Button::Mul(9), Button::Replace(1, 9)]),
-        89
-    );
-    assert_eq!(
-        run_program(&[Button::Insert(9), Button::Oct, Button::Insert(9)]),
-        119
-    );
-    assert_eq!(
-        run_program(&[Button::Insert(9), Button::Mul(9), Button::Oct]),
-        121
-    );
+    assert_eq!(run_program(&program("[9] [oct] [bksp]")), 1);
+    assert_eq!(run_program(&program("[9] [/2] [/2]")), 2);
+    assert_eq!(run_program(&program("[9] [*9] [1->9]")), 89);
+    assert_eq!(run_program(&program("[9] [oct] [9]")), 119);
+    assert_eq!(run_program(&program("[9] [*9] [oct]")), 121);
 }

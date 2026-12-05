@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
     Insert(usize),
@@ -6,6 +8,19 @@ pub enum Button {
     Replace(usize, usize),
     Oct,
     Bksp,
+}
+
+impl Display for Button {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Insert(a) => write!(f, "[{a}]"),
+            Self::Mul(a) => write!(f, "[*{a}]"),
+            Self::Div(a) => write!(f, "[/{a}]"),
+            Self::Replace(a, b) => write!(f, "[{a}->{b}]"),
+            Self::Oct => write!(f, "[oct]"),
+            Self::Bksp => write!(f, "[bksp]"),
+        }
+    }
 }
 
 impl Button {
@@ -24,7 +39,7 @@ impl Button {
 fn to_digits(mut n: usize, radix: usize) -> Vec<usize> {
     let mut digits = vec![];
     while n > 0 {
-        digits.push(n.rem_euclid(radix));
+        digits.push(n % radix);
         n /= radix;
     }
     digits
