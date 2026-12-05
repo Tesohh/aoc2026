@@ -6,7 +6,7 @@ use super::*;
 
 #[cfg(test)]
 fn program(s: &str) -> Vec<Button> {
-    s.split(" ").filter_map(Button::parse).collect()
+    s.split(" ").filter_map(|s| s.parse().ok()).collect()
 }
 
 #[test]

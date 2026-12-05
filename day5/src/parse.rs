@@ -1,29 +1,33 @@
+use std::str::FromStr;
+
 use crate::button::Button;
 
-impl Button {
-    pub fn parse(s: &str) -> Option<Button> {
+fn digit(s: &str, i: usize) -> Result<usize, ()> {
+    (s.as_bytes()[i] as char)
+        .to_digit(10)
+        .map(|x| x as usize)
+        .ok_or(())
+}
+
+impl FromStr for Button {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "[bksp]" => Some(Button::Bksp),
-            "[oct]" => Some(Button::Oct),
-            s if s.len() == 3 => Some(Button::Insert(
-                (s.as_bytes()[1] as char).to_digit(10).unwrap() as usize,
-            )),
+            "[bksp]" => Ok(Button::Bksp),
+            "[oct]" => Ok(Button::Oct),
+            s if s.len() == 3 => Ok(Button::Insert(digit(s, 1)?)),
             s if s.len() == 4 => {
                 let op = s.as_bytes()[1] as char;
-                let n = (s.as_bytes()[2] as char).to_digit(10).unwrap() as usize;
-                if op == '*' {
-                    Some(Button::Mul(n))
-                } else if op == '/' {
-                    Some(Button::Div(n))
-                } else {
-                    None
+                let n = digit(s, 2)?;
+                match op {
+                    '*' => Ok(Button::Mul(n)),
+                    '/' => Ok(Button::Div(n)),
+                    _ => Err(()),
                 }
             }
-            s if s.len() == 6 => Some(Button::Replace(
-                (s.as_bytes()[1] as char).to_digit(10).unwrap() as usize,
-                (s.as_bytes()[4] as char).to_digit(10).unwrap() as usize,
-            )),
-            _ => None,
+            s if s.len() == 6 => Ok(Button::Replace(digit(s, 1)?, digit(s, 4)?)),
+            _ => Err(()),
         }
     }
 }
@@ -34,11 +38,11 @@ mod tests {
 
     #[test]
     fn test_parse() {
-        assert_eq!(Button::parse("[1]"), Some(Button::Insert(1)));
-        assert_eq!(Button::parse("[*1]"), Some(Button::Mul(1)));
-        assert_eq!(Button::parse("[/1]"), Some(Button::Div(1)));
-        assert_eq!(Button::parse("[1->2]"), Some(Button::Replace(1, 2)));
-        assert_eq!(Button::parse("[oct]"), Some(Button::Oct));
-        assert_eq!(Button::parse("[bksp]"), Some(Button::Bksp));
+        assert_eq!(("[1]".parse()), Ok(Button::Insert(1)));
+        assert_eq!(("[*1]".parse()), Ok(Button::Mul(1)));
+        assert_eq!(("[/1]".parse()), Ok(Button::Div(1)));
+        assert_eq!(("[1->2]".parse()), Ok(Button::Replace(1, 2)));
+        assert_eq!(("[oct]".parse()), Ok(Button::Oct));
+        assert_eq!(("[bksp]".parse()), Ok(Button::Bksp));
     }
 }

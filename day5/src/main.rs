@@ -51,10 +51,7 @@ fn part2(buttons: &[Button]) -> usize {
 
 fn main() {
     let input = aoc::Input::from_args();
-    let buttons: Vec<Button> = input
-        .splits(" ")
-        .filter_map(|b| Button::parse(&b))
-        .collect();
+    let buttons: Vec<Button> = input.splits(" ").filter_map(|b| b.parse().ok()).collect();
 
     println!("part1: {}", part1(&buttons));
     println!("part2: {}", part2(&buttons));
