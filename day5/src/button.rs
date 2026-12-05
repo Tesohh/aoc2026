@@ -37,6 +37,10 @@ impl Button {
 }
 
 fn to_digits(mut n: usize, radix: usize) -> Vec<usize> {
+    if n == 0 {
+        return vec![0];
+    }
+
     let mut digits = vec![];
     while n > 0 {
         digits.push(n % radix);
