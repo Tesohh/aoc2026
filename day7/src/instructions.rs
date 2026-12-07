@@ -1,6 +1,5 @@
-use std::collections::HashMap;
-
 use aoc::Vec2i;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Instruction {
@@ -20,7 +19,7 @@ pub struct Instructions {
     constants: HashMap<usize, Vec2i>,
     variables: HashMap<usize, VariableInstruction>,
 
-    dependencies: HashMap<usize, Vec<usize>>, // TBD
+    dependencies: HashMap<usize, HashSet<usize>>, // id => variables waiting for that value
 
     ids: HashMap<String, usize>,
     next_id: usize,
@@ -56,6 +55,58 @@ impl Instructions {
                 }
             }
             _ => *instr,
+        }
+    }
+
+    fn register_key(&mut self, key: usize, instr: &Instruction) {
+        let instr = self.normalize(instr);
+        match instr {
+            Instruction::Constant(vec) => {
+                self.constants.insert(key, vec);
+                // self.next_id += 1;
+
+                // remove deps queue, delete each from variables, reregister
+                if let Some(deps) = self.dependencies.remove(&key) {
+                    for key in deps {
+                        if let Some(dep) = self.variables.remove(&key) {
+                            self.register_key(key, &Instruction::Variable(dep));
+                        }
+                    }
+                }
+            }
+            Instruction::Variable(var_instr) => {
+                self.variables.insert(key, var_instr);
+                // self.next_id += 1;
+
+                match var_instr {
+                    VariableInstruction::Relative { vec: _, other } => {
+                        self.dependencies
+                            .entry(other)
+                            .and_modify(|e| {
+                                e.insert(key);
+                            })
+                            .or_insert(HashSet::from([key]));
+                    }
+                    VariableInstruction::BetweenOne { vec: _, other } => {
+                        self.dependencies
+                            .entry(other)
+                            .and_modify(|e| {
+                                e.insert(key);
+                            })
+                            .or_insert(HashSet::from([key]));
+                    }
+                    VariableInstruction::Between { a, b } => {
+                        for other in [a, b] {
+                            self.dependencies
+                                .entry(other)
+                                .and_modify(|e| {
+                                    e.insert(key);
+                                })
+                                .or_insert(HashSet::from([key]));
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -113,5 +164,41 @@ mod tests {
                 other: 4
             })
         );
+    }
+
+    #[test]
+    fn test_register() {
+        let mut i = Instructions::default();
+        i.register_key(1, &Instruction::Constant(Vec2i::splat(1)));
+
+        i.register_key(
+            2,
+            &Instruction::Variable(VariableInstruction::Relative {
+                vec: Vec2i::splat(2),
+                other: 1,
+            }),
+        );
+        assert_eq!(i.constants.get(&2), Some(&Vec2i::splat(3)));
+
+        i.register_key(
+            3,
+            &Instruction::Variable(VariableInstruction::Relative {
+                vec: Vec2i::splat(1),
+                other: 4,
+            }),
+        );
+        assert_eq!(
+            i.variables.get(&3),
+            Some(&VariableInstruction::Relative {
+                vec: Vec2i::splat(1),
+                other: 4,
+            })
+        );
+        assert_eq!(i.dependencies.get(&4), Some(&HashSet::from([3])));
+
+        i.register_key(4, &Instruction::Constant(Vec2i::splat(4)));
+        assert_eq!(i.variables.len(), 0);
+        assert_eq!(i.dependencies.len(), 0);
+        assert_eq!(i.constants.get(&3), Some(&Vec2i::splat(5)));
     }
 }
