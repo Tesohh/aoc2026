@@ -1,6 +1,8 @@
 use aoc::Vec2i;
 use std::collections::{HashMap, HashSet};
 
+use crate::parse::Statement;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Instruction {
     Constant(Vec2i),
@@ -58,6 +60,37 @@ impl Instructions {
         }
     }
 
+    pub fn apply_stmt(&mut self, stmt: Statement) {
+        match stmt {
+            Statement::At(key, vec2) => {
+                let id = self.mint_id(&key);
+                self.register_key(id, &Instruction::Constant(vec2));
+            }
+            Statement::RelativeFrom(key, vec2, other) => {
+                let id = self.mint_id(&key);
+                let other_id = self.mint_id(&other);
+
+                self.register_key(
+                    id,
+                    &Instruction::Variable(VariableInstruction::Relative {
+                        vec: vec2,
+                        other: other_id,
+                    }),
+                );
+            }
+            Statement::Between(key, a, b) => {
+                let id = self.mint_id(&key);
+                let a_id = self.mint_id(&a);
+                let b_id = self.mint_id(&b);
+
+                self.register_key(
+                    id,
+                    &Instruction::Variable(VariableInstruction::Between { a: a_id, b: b_id }),
+                );
+            }
+        }
+    }
+
     pub fn register_key(&mut self, id: usize, instr: &Instruction) {
         let instr = self.normalize(instr);
         match instr {
@@ -110,7 +143,7 @@ impl Instructions {
         }
     }
 
-    pub fn name_to_id(&mut self, name: &str) -> usize {
+    pub fn mint_id(&mut self, name: &str) -> usize {
         match self.ids.get(name) {
             Some(&id) => id,
             None => {
@@ -220,9 +253,9 @@ mod tests {
     #[test]
     fn test_name_to_id() {
         let mut i = Instructions::default();
-        let shovel_id_new = i.name_to_id("SHOVEL");
-        let shovel_id_same = i.name_to_id("SHOVEL");
-        let other_id = i.name_to_id("something");
+        let shovel_id_new = i.mint_id("SHOVEL");
+        let shovel_id_same = i.mint_id("SHOVEL");
+        let other_id = i.mint_id("something");
         assert_eq!(shovel_id_new, shovel_id_same);
         assert_ne!(shovel_id_new, other_id);
     }
@@ -231,8 +264,8 @@ mod tests {
     fn test_register_by_name() {
         let mut i = Instructions::default();
 
-        let shovel_id = i.name_to_id("SHOVEL");
-        let a_id = i.name_to_id("A");
+        let shovel_id = i.mint_id("SHOVEL");
+        let a_id = i.mint_id("A");
 
         i.register_key(
             shovel_id,
