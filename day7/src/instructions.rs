@@ -58,7 +58,7 @@ impl Instructions {
         }
     }
 
-    fn register_key(&mut self, key: usize, instr: &Instruction) {
+    pub fn register_key(&mut self, key: usize, instr: &Instruction) {
         let instr = self.normalize(instr);
         match instr {
             Instruction::Constant(vec) => {
@@ -106,6 +106,17 @@ impl Instructions {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    pub fn name_to_id(&mut self, name: &str) -> usize {
+        match self.ids.get(name) {
+            Some(&id) => id,
+            None => {
+                self.ids.insert(name.to_string(), self.next_id);
+                self.next_id += 1;
+                self.next_id - 1
             }
         }
     }
@@ -167,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn test_register() {
+    fn test_register_key() {
         let mut i = Instructions::default();
         i.register_key(1, &Instruction::Constant(Vec2i::splat(1)));
 
@@ -200,5 +211,35 @@ mod tests {
         assert_eq!(i.variables.len(), 0);
         assert_eq!(i.dependencies.len(), 0);
         assert_eq!(i.constants.get(&3), Some(&Vec2i::splat(5)));
+    }
+
+    #[test]
+    fn test_name_to_id() {
+        let mut i = Instructions::default();
+        let shovel_id_new = i.name_to_id("SHOVEL");
+        let shovel_id_same = i.name_to_id("SHOVEL");
+        let other_id = i.name_to_id("something");
+        assert_eq!(shovel_id_new, shovel_id_same);
+        assert_ne!(shovel_id_new, other_id);
+    }
+
+    #[test]
+    fn test_register_by_name() {
+        let mut i = Instructions::default();
+
+        let shovel_id = i.name_to_id("SHOVEL");
+        let a_id = i.name_to_id("A");
+
+        i.register_key(
+            shovel_id,
+            &Instruction::Variable(VariableInstruction::Relative {
+                vec: Vec2i::splat(0),
+                other: a_id,
+            }),
+        );
+
+        i.register_key(a_id, &Instruction::Constant(Vec2i::splat(1)));
+
+        assert_eq!(i.constants.get(&shovel_id), Some(&Vec2i::splat(1)));
     }
 }
