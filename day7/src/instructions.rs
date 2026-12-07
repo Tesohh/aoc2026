@@ -2,51 +2,73 @@ use std::collections::HashMap;
 
 use aoc::Vec2i;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Instruction {
     Constant(Vec2i),
-    Relative(Vec2i, String),
-    Between(String, String),
+    Variable(VariableInstruction),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VariableInstruction {
+    Relative { vec: Vec2i, other: usize },
+    BetweenOne { vec: Vec2i, other: usize },
+    Between { a: usize, b: usize },
 }
 
 #[derive(Default)]
 pub struct Instructions {
-    locations: HashMap<String, Instruction>,
-    dependencies: HashMap<String, Vec<String>>,
+    constants: HashMap<usize, Vec2i>,
+    variables: HashMap<usize, VariableInstruction>,
+
+    dependencies: HashMap<usize, Vec<usize>>, // TBD
+
+    ids: HashMap<String, usize>,
+    next_id: usize,
 }
 
 impl Instructions {
-    /// returns a Constant if the instruction is resolvable, or the instruction itself otherwise
-    fn try_resolve(&self, instruction: Instruction) -> (Instruction, bool) {
-        match instruction {
-            Instruction::Constant(_) => (instruction, true),
-            Instruction::Relative(vec2, ref other_key) => match self.locations.get(other_key) {
-                Some(Instruction::Constant(other)) => (Instruction::Constant(vec2 + *other), true),
-                _ => (instruction, false),
-            },
-            Instruction::Between(ref a_key, ref b_key) => {
-                match (self.locations.get(a_key), self.locations.get(b_key)) {
-                    (Some(Instruction::Constant(a)), Some(Instruction::Constant(b))) => {
-                        (Instruction::Constant(*a + *b), true)
-                    }
-                    _ => (instruction, false),
+    fn normalize(&self, instr: &Instruction) -> Instruction {
+        match instr {
+            Instruction::Variable(VariableInstruction::Relative { vec, other }) => {
+                match self.constants.get(other) {
+                    Some(other_vec) => Instruction::Constant(*vec + *other_vec),
+                    None => *instr,
                 }
             }
+            Instruction::Variable(VariableInstruction::BetweenOne { vec, other }) => {
+                match self.constants.get(other) {
+                    Some(other_vec) => Instruction::Constant((*vec + *other_vec) / 2),
+                    None => *instr,
+                }
+            }
+            Instruction::Variable(VariableInstruction::Between { a, b }) => {
+                match (self.constants.get(a), self.constants.get(b)) {
+                    (Some(a_vec), Some(b_vec)) => Instruction::Constant((*a_vec + *b_vec) / 2),
+                    (Some(a_vec), None) => Instruction::Variable(VariableInstruction::BetweenOne {
+                        vec: *a_vec,
+                        other: *b,
+                    }),
+                    (None, Some(b_vec)) => Instruction::Variable(VariableInstruction::BetweenOne {
+                        vec: *b_vec,
+                        other: *a,
+                    }),
+                    _ => *instr,
+                }
+            }
+            _ => *instr,
         }
     }
 
-    pub fn register(&mut self, key: &str, instruction: Instruction) {
-        // constant -> add straight away, check if any dependency is resolved
-        //   if any is resolved, remove dep from dependencies
+    // constant -> add straight away, check if any dependency is resolved
+    //   if any is resolved, remove dep from dependencies
 
-        // relative -> check if the other exists
-        //   does it exist? convert to constant, and register(key, constant)
-        //   does it not exist? add entry to dependencies
+    // relative -> check if the other exists
+    //   does it exist? convert to constant, and register(key, constant)
+    //   does it not exist? add entry to dependencies
 
-        // between -> check if the others exist
-        //   do they both exist? convert to constant, and register(key, constant)
-        //   do they not? add entry(ies) to dependencies
-    }
+    // between -> check if the others exist
+    //   do they both exist? convert to constant, and register(key, constant)
+    //   do they not? add entry(ies) to dependencies
 }
 
 #[cfg(test)]
@@ -54,13 +76,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_instructions() {
+    fn test_normalize() {
         let mut i = Instructions::default();
-        i.register("A", Instruction::Relative(Vec2i::new(1, 2), "B".into()));
-        // i.register("C", Instruction::Between("A".into(), "B".into()));
-        i.register("B", Instruction::Constant(Vec2i::new(2, 4)));
+        i.constants.insert(1, Vec2i::new(1, 1));
+        i.constants.insert(2, Vec2i::new(2, 2));
+        i.constants.insert(3, Vec2i::new(3, 3));
 
-        dbg!(i.locations);
-        dbg!(i.dependencies);
+        assert_eq!(
+            i.normalize(&Instruction::Constant(Vec2i::ZERO)),
+            Instruction::Constant(Vec2i::ZERO)
+        );
+
+        assert_eq!(
+            i.normalize(&Instruction::Variable(VariableInstruction::Between {
+                a: 1,
+                b: 3
+            })),
+            Instruction::Constant(Vec2i::new(2, 2))
+        );
+
+        assert_eq!(
+            i.normalize(&Instruction::Variable(VariableInstruction::BetweenOne {
+                vec: Vec2i::new(1, 1),
+                other: 3
+            })),
+            Instruction::Constant(Vec2i::new(2, 2))
+        );
+
+        assert_eq!(
+            i.normalize(&Instruction::Variable(VariableInstruction::BetweenOne {
+                vec: Vec2i::new(1, 1),
+                other: 4
+            })),
+            Instruction::Variable(VariableInstruction::BetweenOne {
+                vec: Vec2i::new(1, 1),
+                other: 4
+            })
+        );
     }
 }
