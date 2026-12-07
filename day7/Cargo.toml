@@ -7,7 +7,6 @@ edition = "2024"
 aoc.workspace = true
 owo-colors.workspace = true
 itertools.workspace = true
-regex = "1.13.2"
 
 [dev-dependencies]
 divan.workspace = true

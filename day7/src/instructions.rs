@@ -3,6 +3,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::parse::Statement;
 
+type Id = usize;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Instruction {
     Constant(Vec2i),
@@ -11,23 +13,54 @@ pub enum Instruction {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VariableInstruction {
-    Relative { vec: Vec2i, other: usize },
-    BetweenOne { vec: Vec2i, other: usize },
-    Between { a: usize, b: usize },
+    Relative { vec: Vec2i, other: Id },
+    BetweenOne { vec: Vec2i, other: Id },
+    Between { a: Id, b: Id },
 }
 
 #[derive(Default)]
 pub struct Instructions {
-    constants: HashMap<usize, Vec2i>,
-    variables: HashMap<usize, VariableInstruction>,
+    constants: HashMap<Id, Vec2i>,
+    variables: HashMap<Id, VariableInstruction>,
 
-    dependencies: HashMap<usize, HashSet<usize>>, // id => variables waiting for that value
+    dependencies: HashMap<Id, HashSet<Id>>, // id => variables waiting for that value
 
-    ids: HashMap<String, usize>,
-    next_id: usize,
+    ids: HashMap<String, Id>,
+    next_id: Id,
 }
 
 impl Instructions {
+    pub fn apply_stmt(&mut self, stmt: Statement) {
+        match stmt {
+            Statement::At(key, vec2) => {
+                let id = self.mint_id(&key);
+                self.register(id, &Instruction::Constant(vec2));
+            }
+            Statement::RelativeFrom(key, vec2, other) => {
+                let id = self.mint_id(&key);
+                let other_id = self.mint_id(&other);
+
+                self.register(
+                    id,
+                    &Instruction::Variable(VariableInstruction::Relative {
+                        vec: vec2,
+                        other: other_id,
+                    }),
+                );
+            }
+            Statement::Between(key, a, b) => {
+                let id = self.mint_id(&key);
+                let a_id = self.mint_id(&a);
+                let b_id = self.mint_id(&b);
+
+                self.register(
+                    id,
+                    &Instruction::Variable(VariableInstruction::Between { a: a_id, b: b_id }),
+                );
+            }
+        }
+    }
+
     fn normalize(&self, instr: &Instruction) -> Instruction {
         match instr {
             Instruction::Variable(VariableInstruction::Relative { vec, other }) => {
@@ -60,82 +93,41 @@ impl Instructions {
         }
     }
 
-    pub fn apply_stmt(&mut self, stmt: Statement) {
-        match stmt {
-            Statement::At(key, vec2) => {
-                let id = self.mint_id(&key);
-                self.register_key(id, &Instruction::Constant(vec2));
-            }
-            Statement::RelativeFrom(key, vec2, other) => {
-                let id = self.mint_id(&key);
-                let other_id = self.mint_id(&other);
-
-                self.register_key(
-                    id,
-                    &Instruction::Variable(VariableInstruction::Relative {
-                        vec: vec2,
-                        other: other_id,
-                    }),
-                );
-            }
-            Statement::Between(key, a, b) => {
-                let id = self.mint_id(&key);
-                let a_id = self.mint_id(&a);
-                let b_id = self.mint_id(&b);
-
-                self.register_key(
-                    id,
-                    &Instruction::Variable(VariableInstruction::Between { a: a_id, b: b_id }),
-                );
-            }
-        }
+    fn add_dependency(&mut self, needed: usize, me: usize) {
+        self.dependencies
+            .entry(needed)
+            .and_modify(|e| {
+                e.insert(me);
+            })
+            .or_insert(HashSet::from([me]));
     }
 
-    pub fn register_key(&mut self, id: usize, instr: &Instruction) {
+    pub fn register(&mut self, id: usize, instr: &Instruction) {
         let instr = self.normalize(instr);
         match instr {
             Instruction::Constant(vec) => {
                 self.constants.insert(id, vec);
-                // self.next_id += 1;
 
                 // remove deps queue, delete each from variables, reregister
                 if let Some(deps) = self.dependencies.remove(&id) {
                     for key in deps {
                         if let Some(dep) = self.variables.remove(&key) {
-                            self.register_key(key, &Instruction::Variable(dep));
+                            self.register(key, &Instruction::Variable(dep));
                         }
                     }
                 }
             }
             Instruction::Variable(var_instr) => {
                 self.variables.insert(id, var_instr);
-                // self.next_id += 1;
 
                 match var_instr {
-                    VariableInstruction::Relative { vec: _, other } => {
-                        self.dependencies
-                            .entry(other)
-                            .and_modify(|e| {
-                                e.insert(id);
-                            })
-                            .or_insert(HashSet::from([id]));
-                    }
-                    VariableInstruction::BetweenOne { vec: _, other } => {
-                        self.dependencies
-                            .entry(other)
-                            .and_modify(|e| {
-                                e.insert(id);
-                            })
-                            .or_insert(HashSet::from([id]));
+                    VariableInstruction::Relative { vec: _, other }
+                    | VariableInstruction::BetweenOne { vec: _, other } => {
+                        self.add_dependency(other, id);
                     }
                     VariableInstruction::Between { a, b } => {
                         for other in [a, b] {
-                            self.dependencies
-                                .entry(other)
-                                .and_modify(|e| {
-                                    e.insert(id);
-                                })
-                                .or_insert(HashSet::from([id]));
+                            self.add_dependency(other, id);
                         }
                     }
                 }
@@ -217,9 +209,9 @@ mod tests {
     #[test]
     fn test_register_key() {
         let mut i = Instructions::default();
-        i.register_key(1, &Instruction::Constant(Vec2i::splat(1)));
+        i.register(1, &Instruction::Constant(Vec2i::splat(1)));
 
-        i.register_key(
+        i.register(
             2,
             &Instruction::Variable(VariableInstruction::Relative {
                 vec: Vec2i::splat(2),
@@ -228,7 +220,7 @@ mod tests {
         );
         assert_eq!(i.constants.get(&2), Some(&Vec2i::splat(3)));
 
-        i.register_key(
+        i.register(
             3,
             &Instruction::Variable(VariableInstruction::Relative {
                 vec: Vec2i::splat(1),
@@ -244,7 +236,7 @@ mod tests {
         );
         assert_eq!(i.dependencies.get(&4), Some(&HashSet::from([3])));
 
-        i.register_key(4, &Instruction::Constant(Vec2i::splat(4)));
+        i.register(4, &Instruction::Constant(Vec2i::splat(4)));
         assert_eq!(i.variables.len(), 0);
         assert_eq!(i.dependencies.len(), 0);
         assert_eq!(i.constants.get(&3), Some(&Vec2i::splat(5)));
@@ -267,7 +259,7 @@ mod tests {
         let shovel_id = i.mint_id("SHOVEL");
         let a_id = i.mint_id("A");
 
-        i.register_key(
+        i.register(
             shovel_id,
             &Instruction::Variable(VariableInstruction::Relative {
                 vec: Vec2i::splat(0),
@@ -275,7 +267,7 @@ mod tests {
             }),
         );
 
-        i.register_key(a_id, &Instruction::Constant(Vec2i::splat(1)));
+        i.register(a_id, &Instruction::Constant(Vec2i::splat(1)));
 
         assert_eq!(i.constants.get(&shovel_id), Some(&Vec2i::splat(1)));
     }
