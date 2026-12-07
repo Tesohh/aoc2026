@@ -58,15 +58,15 @@ impl Instructions {
         }
     }
 
-    pub fn register_key(&mut self, key: usize, instr: &Instruction) {
+    pub fn register_key(&mut self, id: usize, instr: &Instruction) {
         let instr = self.normalize(instr);
         match instr {
             Instruction::Constant(vec) => {
-                self.constants.insert(key, vec);
+                self.constants.insert(id, vec);
                 // self.next_id += 1;
 
                 // remove deps queue, delete each from variables, reregister
-                if let Some(deps) = self.dependencies.remove(&key) {
+                if let Some(deps) = self.dependencies.remove(&id) {
                     for key in deps {
                         if let Some(dep) = self.variables.remove(&key) {
                             self.register_key(key, &Instruction::Variable(dep));
@@ -75,7 +75,7 @@ impl Instructions {
                 }
             }
             Instruction::Variable(var_instr) => {
-                self.variables.insert(key, var_instr);
+                self.variables.insert(id, var_instr);
                 // self.next_id += 1;
 
                 match var_instr {
@@ -83,26 +83,26 @@ impl Instructions {
                         self.dependencies
                             .entry(other)
                             .and_modify(|e| {
-                                e.insert(key);
+                                e.insert(id);
                             })
-                            .or_insert(HashSet::from([key]));
+                            .or_insert(HashSet::from([id]));
                     }
                     VariableInstruction::BetweenOne { vec: _, other } => {
                         self.dependencies
                             .entry(other)
                             .and_modify(|e| {
-                                e.insert(key);
+                                e.insert(id);
                             })
-                            .or_insert(HashSet::from([key]));
+                            .or_insert(HashSet::from([id]));
                     }
                     VariableInstruction::Between { a, b } => {
                         for other in [a, b] {
                             self.dependencies
                                 .entry(other)
                                 .and_modify(|e| {
-                                    e.insert(key);
+                                    e.insert(id);
                                 })
-                                .or_insert(HashSet::from([key]));
+                                .or_insert(HashSet::from([id]));
                         }
                     }
                 }
@@ -119,6 +119,10 @@ impl Instructions {
                 self.next_id - 1
             }
         }
+    }
+
+    pub fn get_constant(&self, id: usize) -> Option<Vec2i> {
+        self.constants.get(&id).copied()
     }
 
     // constant -> add straight away, check if any dependency is resolved
