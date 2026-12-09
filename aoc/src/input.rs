@@ -45,28 +45,23 @@ impl Input {
         self.file
     }
 
+    pub fn custom_grid<T>(&self, mapper: impl Fn(char) -> T) -> Grid<T> {
+        self.lines()
+            .map(|s| s.chars().map(&mapper).collect())
+            .collect()
+    }
+
     pub fn char_grid(&self) -> Grid<char> {
-        self.lines().map(|s| s.chars().collect()).collect()
+        self.custom_grid(|c| c)
     }
 
     /// '.' => -1
     /// digits => i64
     /// otherwise => 0
     pub fn i64_grid(&self) -> Grid<i64> {
-        self.char_grid()
-            .into_iter()
-            .map(|vec_char| {
-                vec_char
-                    .into_iter()
-                    .map(|c| {
-                        if c == '.' {
-                            -1
-                        } else {
-                            c.to_digit(10).unwrap_or(0) as i64
-                        }
-                    })
-                    .collect()
-            })
-            .collect()
+        self.custom_grid(|c| match c {
+            '.' => -1,
+            _ => c.to_digit(10).unwrap_or(0) as i64,
+        })
     }
 }
